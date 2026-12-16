@@ -1,0 +1,97 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InstaFlow</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif}
+header{padding:20px;font-size:25px;font-weight:bold}
+nav{display:flex;gap:8px;padding:10px}
+button{background:#292932;color:white;border:0;padding:12px;border-radius:10px;cursor:pointer}
+button.active{background:#d62976}
+main{padding:15px}
+input{width:100%;padding:14px;border-radius:10px;border:0;margin:12px 0}
+.account{background:#202027;padding:14px;margin:10px 0;border-radius:12px}
+.small{color:#aaa;font-size:13px}
+a{color:#ff65a8}
+</style>
+</head>
+<body>
+<header>InstaFlow</header>
+<nav>
+<button class="active" onclick="show('following',this)">Following</button>
+<button onclick="show('followers',this)">Followers</button>
+<button onclick="show('mutual',this)">Mutual</button>
+</nav>
+<main>
+<h2 id="heading">Following</h2>
+<p class="small">Organize your Instagram accounts and Reel links.</p>
+<input id="username" placeholder="Instagram username">
+<select id="type">
+<option value="following">Following</option>
+<option value="followers">Followers</option>
+</select>
+<button onclick="addAccount()">+ Add account</button>
+<div id="accounts"></div>
+<h3>Add Reel link</h3>
+<input id="reel" placeholder="Paste Instagram Reel URL">
+<button onclick="addReel()">Save Reel</button>
+<div id="reels"></div>
+</main>
+<script>
+let accounts=JSON.parse(localStorage.accounts||"[]");
+let reels=JSON.parse(localStorage.reels||"[]");
+let current="following";
+
+function save(){
+localStorage.accounts=JSON.stringify(accounts);
+localStorage.reels=JSON.stringify(reels);
+render();
+}
+function addAccount(){
+let name=document.getElementById("username").value.trim().replace("@","");
+let type=document.getElementById("type").value;
+if(!name)return;
+if(!accounts.some(a=>a.name.toLowerCase()===name.toLowerCase()&&a.type===type))
+accounts.push({name,type});
+document.getElementById("username").value="";
+save();
+}
+function show(type,btn){
+current=type;
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+document.getElementById("heading").textContent=
+type[0].toUpperCase()+type.slice(1);
+render();
+}
+function addReel(){
+let url=document.getElementById("reel").value.trim();
+if(!/^https:\/\/(www\.)?instagram\.com\/(reel|reels|p)\//.test(url))return alert("Enter a valid Instagram link");
+reels.push(url);
+document.getElementById("reel").value="";
+save();
+}
+function render(){
+let list=document.getElementById("accounts");
+let mutual=accounts.filter(a=>a.type==="following"&&accounts.some(b=>b.name.toLowerCase()===a.name.toLowerCase()&&b.type==="followers"));
+let shown=current==="mutual"?mutual:accounts.filter(a=>a.type===current);
+list.innerHTML=shown.map(a=>`
+<div class="account">@${a.name}
+<button onclick="removeAccount('${a.name.replace(/'/g,"\\'")}','${a.type}')">Remove</button>
+</div>`).join("");
+document.getElementById("reels").innerHTML=reels.map(url=>
+`<div class="account"><a href="${url}" target="_blank" rel="noopener">Open Instagram Reel ↗</a></div>`
+).join("");
+}
+function removeAccount(name,type){
+accounts=accounts.filter(a=>!(a.name===name&&a.type===type));
+save();
+}
+render();
+</script>
+</body>
+</html>
